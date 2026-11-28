@@ -1,0 +1,21 @@
+import datetime
+from pydantic import BaseModel, Field
+from typing import Literal
+
+class ToolError(Exception):
+    pass
+
+TxKind = Literal['purchase', 'refund', 'transfer_out', 'transfer_in', 'internal']
+
+class Transaction(BaseModel):
+    account_id: int
+    tx_date: datetime.date
+    amount: float
+    currency: str = Field(max_length=3,default="KZT")
+    amount_kzt: int
+    kind: TxKind
+    merchant_id: int | None = None
+    person_name: str | None = None
+    pair_id: int | None = None
+    raw_description: str
+    dedup_hash: str
