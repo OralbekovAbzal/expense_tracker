@@ -1,6 +1,7 @@
 import datetime
 from pydantic import BaseModel, Field
 from typing import Literal
+from dataclasses import dataclass
 
 class ToolError(Exception):
     pass
@@ -19,3 +20,10 @@ class Transaction(BaseModel):
     pair_id: int | None = None
     raw_description: str
     dedup_hash: str
+
+@dataclass
+class kaspi_tx:
+    date: datetime.date
+    amount: float
+    transaction: str
+    details: str

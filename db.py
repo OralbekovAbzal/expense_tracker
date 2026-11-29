@@ -1,9 +1,6 @@
-import os
 import psycopg
 from psycopg.rows import dict_row
-from dotenv import load_dotenv
-
-load_dotenv()
+from config import get_db_url
 
 def get_conn() -> psycopg.Connection:
-    return psycopg.connect(os.getenv("DATABASE_URL"), row_factory=dict_row)
+    return psycopg.connect(get_db_url(), row_factory=dict_row)
