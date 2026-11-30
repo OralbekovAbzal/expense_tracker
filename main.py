@@ -8,4 +8,4 @@ def upload_kaspi(file: UploadFile):
     if file.content_type != "application/pdf":
         raise HTTPException(415)
     txs = parse_kaspi_report(file.file)
-    return len(txs)
+    return txs

@@ -16,10 +16,12 @@ CREATE TABLE merchant_aliases (
 );
 
 CREATE TABLE accounts (
-    id      SERIAL PRIMARY KEY,
-    bank    TEXT NOT NULL,
-    name    TEXT NOT NULL,
-    number  TEXT UNIQUE NOT NULL
+    id        SERIAL PRIMARY KEY,
+    bank      TEXT NOT NULL,
+    name      TEXT NOT NULL,
+    iban      TEXT UNIQUE NOT NULL,
+    currency  CHAR(3) NOT NULL,
+    card_last4 CHAR(5)
 );
 
 CREATE TYPE tx_kind AS ENUM (

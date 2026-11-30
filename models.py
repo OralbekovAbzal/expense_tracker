@@ -27,3 +27,5 @@ class kaspi_tx:
     amount: float
     transaction: str
     details: str
+    account_number: str
+    card_last4: str
