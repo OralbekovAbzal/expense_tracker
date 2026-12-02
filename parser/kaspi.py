@@ -151,12 +151,3 @@ def create_tx_from_kaspi(kaspi_tx: kaspi_tx) -> Transaction:
     tx = Transaction(account_id=account_id, tx_date=kaspi_tx.date, amount=kaspi_tx.amount, amount_kzt=kaspi_tx.amount, kind=kind, merchant_id=merchant_id, person_name=person_name, pair_id=pair_id, raw_description=raw_description, dedup_hash="")
 
     return tx
-
-def add_hash(txs: list[Transaction]) -> list[Transaction]:
-    count = Counter()
-    for tx in txs:
-        date = tx.tx_date.isoformat().replace("-","")
-        base = f"{date}-{tx.account_id}-{tx.amount}-{tx.raw_description}"
-        tx.dedup_hash = f"{base}-{count[base]}"
-        count[base] += 1
-    return txs
