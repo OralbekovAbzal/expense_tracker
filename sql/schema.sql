@@ -25,7 +25,7 @@ CREATE TABLE accounts (
 );
 
 CREATE TYPE tx_kind AS ENUM (
-    'purchase', 'refund', 'transfer_out', 'transfer_in', 'internal'
+    'purchase', 'refund', 'transfer_out', 'transfer_in', 'internal', 'cash_withdrawal', 'cash_deposit'
 );
 
 CREATE TABLE transactions (

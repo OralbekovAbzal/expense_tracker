@@ -97,14 +97,22 @@ def get_or_create_account(iban: str, last4: str) -> int:
         return account_id
 
 def kaspi_kind(transaction: str, details: str) -> tuple:
+    deposit_details = ("To Kaspi Deposit", "From Kaspi Deposit")
     person_name = None
     if details == "From card of other banks":
         kind = "transfer_in"
     elif transaction == "Replenishment" or transaction == "Transfers":
         kind = "transfer_in" if transaction == "Replenishment" else "transfer_out"
-        person_name = details
+        if details == "At Kaspi ATM":
+            kind = "cash_deposit"
+        else:
+            person_name = details
     elif transaction == "Purchases":
         kind = "purchase"
+    elif transaction == "Withdrawals":
+        kind = "cash_withdrawal"
+    elif details in deposit_details:
+        kind = "internal"
     else:
         raise ValueError(f"Unknown Kaspi transaction type: {transaction}")
     return (kind, person_name)

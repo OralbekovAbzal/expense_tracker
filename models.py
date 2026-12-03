@@ -6,14 +6,14 @@ from dataclasses import dataclass
 class ToolError(Exception):
     pass
 
-TxKind = Literal['purchase', 'refund', 'transfer_out', 'transfer_in', 'internal']
+TxKind = Literal['purchase', 'refund', 'transfer_out', 'transfer_in', 'internal', 'cash_withdrawal', 'cash_deposit']
 
 class Transaction(BaseModel):
     account_id: int
     tx_date: datetime.date
     amount: float
     currency: str = Field(max_length=3,default="KZT")
-    amount_kzt: int
+    amount_kzt: float
     kind: TxKind
     merchant_id: int | None = None
     person_name: str | None = None
