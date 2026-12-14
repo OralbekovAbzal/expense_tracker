@@ -1,7 +1,7 @@
-from models import Transaction
-from collections import Counter
 from parser.kaspi import parse_kaspi_report, create_tx_from_kaspi
 from tools.transactions import save_txs
+from collections import Counter
+from models import Transaction
 
 def add_hash(txs: list[Transaction]) -> list[Transaction]:
     count = Counter()

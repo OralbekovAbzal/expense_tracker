@@ -1,16 +1,16 @@
-import pdfplumber
-from datetime import datetime
-from models import kaspi_tx, Transaction
-import sys
-from db import get_conn
-from google import genai
 from tools.merchants import get_merchants, create_merchant
-from pydantic import BaseModel, Field
-from typing import Annotated
-import json
 from tools.merchant_aliases import create_merchant_aliase
+from tools.categories import get_categories
+from models import kaspi_tx, Transaction
+from pydantic import BaseModel, Field
 from config import get_gemini_api_key
-from collections import Counter
+from datetime import datetime
+from typing import Annotated
+from google import genai
+from db import get_conn
+import pdfplumber
+import json
+import sys
 
 MERCHANT_PROMPT = """
 You are a merchant matching module in a personal expense tracking app.
@@ -45,8 +45,38 @@ Examples:
 {"id": null}
 """.strip()
 
+CATEGORY_PROMPT = """
+You are a merchant categorization module in a personal expense tracking app.
+The user is from Kazakhstan and uploads bank statements (Kaspi, Freedom).
+
+You are given:
+1. A merchant name from a bank statement — a raw string as written by the bank.
+2. A list of existing categories in JSON format: id, code, name.
+
+Task: choose the one category from the list that best fits this merchant.
+
+Rules:
+- You must return the id of an existing category from the list.
+- Never invent an id that is not in the list.
+- Names may be in Russian, Kazakh or Latin transliteration.
+- Ignore service parts: "ИП", "IP", "ТОО", "LLP", city and country suffixes
+  ("ASTANA KZ", "ALMATY KZ"), payment system codes.
+- Use what you know about well-known brands and services:
+  "YANDEX.EDA" is delivery, "Avtobys" is transport, "Spotify" is subscriptions.
+- If the name is a person's name or an individual entrepreneur without any hint
+  of what they sell, or no category clearly fits, return the id of the category
+  with code "other".
+
+Respond with JSON only, following the schema, without explanations.
+Example:
+{"id": 3}
+""".strip()
+
 class Merchant_decision(BaseModel):
     id: Annotated[int, Field(gt=0)] | None = None
+
+class Category_decision(BaseModel):
+    id: Annotated[int, Field(gt=0)]
 
 def get_account_number(source) -> tuple:
     with pdfplumber.open(source) as file:
@@ -115,6 +145,29 @@ def kaspi_kind(transaction: str, details: str) -> tuple:
         raise ValueError(f"Unknown Kaspi transaction type: {transaction}")
     return kind, person_name
 
+def find_merchant_category_id(details: str) -> int:
+    categories = get_categories()
+    input = (
+        f"{CATEGORY_PROMPT}\n\n"
+        f"Statement merchant name: {details}\n\n"
+        f"Categories: {json.dumps(categories, ensure_ascii=False)}"
+    )
+    client = genai.Client(api_key=get_gemini_api_key())
+    interaction = client.interactions.create(
+        model="gemini-3.1-flash-lite",
+        input=input,
+        response_format={
+            "type": "text",
+            "mime_type": "application/json",
+            "schema": Category_decision.model_json_schema()
+        }
+    )
+    category_id = Category_decision.model_validate_json(interaction.output_text).id
+    valid_ids = {c["id"] for c in categories}
+    if category_id not in valid_ids:
+        category_id = next(c["id"] for c in categories if c["code"] == "other")
+    return category_id
+
 def get_or_create_merchant(details: str) -> int:
     with get_conn() as conn:
         query = "select merchant_id from merchant_aliases where raw_name=%s"
@@ -137,7 +190,7 @@ def get_or_create_merchant(details: str) -> int:
             )
             merchant_id = Merchant_decision.model_validate_json(interaction.output_text).id
             if merchant_id is None:
-                merchant_id = create_merchant(details, 14)
+                merchant_id = create_merchant(details, find_merchant_category_id(details))
             create_merchant_aliase(details, merchant_id)
             return merchant_id
         return row["merchant_id"]
