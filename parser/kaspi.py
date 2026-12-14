@@ -173,10 +173,11 @@ def get_or_create_merchant(details: str) -> int:
         query = "select merchant_id from merchant_aliases where raw_name=%s"
         row = conn.execute(query, (details,)).fetchone()
         if row is None:
+            merchants = get_merchants()
             input = (
                 f"{MERCHANT_PROMPT}\n\n"
                 f"Statement merchant name: {details}\n\n"
-                f"Known merchants:\n{json.dumps(get_merchants(), ensure_ascii=False)}"
+                f"Known merchants:\n{json.dumps(merchants, ensure_ascii=False)}"
             )
             client = genai.Client(api_key=get_gemini_api_key())
             interaction = client.interactions.create(
@@ -189,8 +190,14 @@ def get_or_create_merchant(details: str) -> int:
                 }
             )
             merchant_id = Merchant_decision.model_validate_json(interaction.output_text).id
+
+            merchant_ids = {m["id"] for m in merchants}
+            if merchant_id not in merchant_ids:
+                merchant_id = None
+
             if merchant_id is None:
                 merchant_id = create_merchant(details, find_merchant_category_id(details))
+
             create_merchant_aliase(details, merchant_id)
             return merchant_id
         return row["merchant_id"]

@@ -5,14 +5,7 @@ def get_merchants() -> list:
     with get_conn() as conn:
         query = "select id, name, category_id from merchants"
         rows = conn.execute(query).fetchall()
-        data = []
-        for row in rows:
-            data.append({
-                "id": row["id"],
-                "name": row["name"],
-                "category_id": row["category_id"]
-            })
-        return data
+        return rows
 
 def get_merchant_by_id(m_id: int) -> dict:
     with get_conn() as conn:
